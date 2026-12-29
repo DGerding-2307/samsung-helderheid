@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -13,6 +14,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import SamsungTv, TvFout, TvOnbereikbaar, TvSleutelFout, haal_vingerafdruk
 from .const import CONF_VINGERAFDRUK, DOMAIN, POORT
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class HelderheidConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -27,11 +30,14 @@ class HelderheidConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             tv = SamsungTv(async_get_clientsession(self.hass), host, afdruk)
             sleutel = await tv.koppel()
-        except TvOnbereikbaar:
+        except TvOnbereikbaar as fout:
+            _LOGGER.warning("Tv niet bereikbaar bij koppelen: %s", fout)
             return {}, "cannot_connect"
-        except TvSleutelFout:
+        except TvSleutelFout as fout:
+            _LOGGER.warning("Tv weigert de koppeling: %s", fout)
             return {}, "geweigerd"
-        except TvFout:
+        except TvFout as fout:
+            _LOGGER.warning("Koppelen mislukt: %s", fout)
             return {}, "unknown"
         return {
             CONF_HOST: host,

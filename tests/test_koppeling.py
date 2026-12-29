@@ -128,3 +128,15 @@ async def test_verlopen_sleutel_opnieuw_koppelen(hass, tv):
     await hass.async_block_till_done()
     assert r["reason"] == "reauth_successful"
     assert (await schuif(hass)).state == "34"
+
+
+async def test_foutcode_komt_in_het_logboek(hass, tv, caplog):
+    tv["code"] = -32601
+    r = await koppel(hass)
+    assert r["errors"] == {"base": "unknown"}
+    assert "Koppelen mislukt: Code -32601" in caplog.text
+
+
+async def test_sleutel_komt_niet_in_het_logboek(hass, tv, caplog):
+    await koppel(hass)
+    assert "geheim" not in caplog.text

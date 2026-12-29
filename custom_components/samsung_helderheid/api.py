@@ -5,12 +5,15 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import ssl
 from typing import Any
 
 import aiohttp
 
 from .const import POORT
+
+_LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = 6
 # De tv geeft een niet-beantwoorde vraag op het scherm na ongeveer een minuut op.
@@ -62,7 +65,8 @@ class SamsungTv:
         antwoord = await self._vraag("createAccessToken", None, KOPPEL_TIMEOUT)
         sleutel = antwoord.get("AccessToken")
         if not isinstance(sleutel, str) or not sleutel:
-            raise TvFout("Geen sleutel ontvangen")
+            # Alleen de veldnamen: de waarde kan een sleutel zijn.
+            raise TvFout(f"Geen sleutel ontvangen, velden: {sorted(antwoord)}")
         self._sleutel = sleutel
         return sleutel
 
@@ -102,19 +106,22 @@ class SamsungTv:
                     timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as reactie,
             ):
+                status = reactie.status
                 antwoord = json.loads(await reactie.text())
         except (aiohttp.ClientError, TimeoutError, OSError) as fout:
             raise TvOnbereikbaar(type(fout).__name__) from fout
         except ValueError as fout:
-            raise TvFout("Onleesbaar antwoord") from fout
+            raise TvFout(f"Onleesbaar antwoord, HTTP {status}") from fout
         if not isinstance(antwoord, dict):
             raise TvFout("Onverwacht antwoord")
         # Sommige tv's zetten de foutcode los in het antwoord.
         fout = antwoord.get("error") or (antwoord if "code" in antwoord else None)
         if fout:
             code = fout.get("code") if isinstance(fout, dict) else None
+            uitleg = fout.get("message") if isinstance(fout, dict) else fout
+            _LOGGER.debug("%s: HTTP %s, code %s, %s", methode, status, code, uitleg)
             if code in SLEUTEL_FOUTEN:
-                raise TvSleutelFout(f"Code {code}")
-            raise TvFout(f"Code {code}")
+                raise TvSleutelFout(f"Code {code}: {uitleg}")
+            raise TvFout(f"Code {code}: {uitleg}")
         resultaat = antwoord.get("result")
         return resultaat if isinstance(resultaat, dict) else {}
