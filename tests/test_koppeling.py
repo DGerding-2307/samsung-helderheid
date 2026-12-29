@@ -24,7 +24,7 @@ async def tv(tmp_path, monkeypatch):
     subprocess.run(
         ["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=tv",
          "-keyout", key, "-out", cert], check=True, capture_output=True)
-    staat = {"backlight": 34, "code": None, "negeer": False, "verzoeken": []}
+    staat = {"backlight": 34, "code": None, "negeer": False, "aan": False, "verzoeken": []}
 
     async def antwoord(request):
         # De echte tv geeft een lege HTTP 400 zonder deze headers.
@@ -39,6 +39,9 @@ async def tv(tmp_path, monkeypatch):
             r = {"result": {"AccessToken": "geheim"}}
         elif b["params"].get("AccessToken") != "geheim":
             r = {"error": {"code": -32010}}
+        elif b["method"] == "powerControl":
+            staat["aan"] = b["params"]["power"] == "powerOn"
+            r = {"result": {"power": b["params"]["power"]}}
         else:
             if "backlight" in b["params"] and not staat["negeer"]:
                 staat["backlight"] = b["params"]["backlight"]
@@ -144,3 +147,27 @@ async def test_foutcode_komt_in_het_logboek(hass, tv, caplog):
 async def test_sleutel_komt_niet_in_het_logboek(hass, tv, caplog):
     await koppel(hass)
     assert "geheim" not in caplog.text
+
+
+async def druk(hass):
+    (k,) = hass.states.async_all("button")
+    await hass.services.async_call("button", "press", {"entity_id": k.entity_id}, blocking=True)
+
+
+async def test_aanzetten(hass, tv):
+    await koppel(hass)
+    await druk(hass)
+    assert tv["aan"]
+
+
+async def test_aanzetten_nu_niet_is_geen_fout(hass, tv):
+    await koppel(hass)
+    tv["code"] = -32002
+    await druk(hass)
+
+
+async def test_aanzetten_mislukt(hass, tv):
+    await koppel(hass)
+    tv["code"] = -32601
+    with pytest.raises(HomeAssistantError):
+        await druk(hass)

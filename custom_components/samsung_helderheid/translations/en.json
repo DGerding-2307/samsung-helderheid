@@ -3,7 +3,9 @@
     "step": {
       "user": {
         "description": "Zet de tv aan en zet IP Remote aan in de netwerkinstellingen. Kies daarna op de tv Toestaan als die erom vraagt.",
-        "data": {"host": "IP-adres van de tv"}
+        "data": {
+          "host": "IP-adres van de tv"
+        }
       },
       "reauth_confirm": {
         "title": "Opnieuw koppelen",
@@ -20,5 +22,16 @@
       "reauth_successful": "De tv is opnieuw gekoppeld."
     }
   },
-  "entity": {"number": {"helderheid": {"name": "Helderheid"}}}
+  "entity": {
+    "number": {
+      "helderheid": {
+        "name": "Helderheid"
+      }
+    },
+    "button": {
+      "aanzetten": {
+        "name": "Aanzetten"
+      }
+    }
+  }
 }

@@ -15,6 +15,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .api import SamsungTv, TvFout, TvSleutelFout
 from .const import CONF_VINGERAFDRUK, DOMAIN
 
+PLATFORMS = [Platform.BUTTON, Platform.NUMBER]
+
 type HelderheidEntry = ConfigEntry[HelderheidCoordinator]
 
 
@@ -52,10 +54,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: HelderheidEntry) -> bool
     )
     entry.runtime_data = HelderheidCoordinator(hass, entry, tv)
     await entry.runtime_data.async_refresh()
-    await hass.config_entries.async_forward_entry_setups(entry, [Platform.NUMBER])
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HelderheidEntry) -> bool:
     """Stop de koppeling."""
-    return await hass.config_entries.async_unload_platforms(entry, [Platform.NUMBER])
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

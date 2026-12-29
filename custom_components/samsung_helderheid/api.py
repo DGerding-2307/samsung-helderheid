@@ -18,14 +18,21 @@ _LOGGER = logging.getLogger(__name__)
 # Zonder beide headers geven sommige tv's een lege HTTP 400.
 HEADERS = {"Accept": "application/json", "Content-Type": "application/json"}
 TIMEOUT = 6
+AAN_TIMEOUT = 20
 # De tv geeft een niet-beantwoorde vraag op het scherm na ongeveer een minuut op.
 KOPPEL_TIMEOUT = 75
 # -32010: geweigerd of ongeldige sleutel. -32700: verouderde sleutel.
 SLEUTEL_FOUTEN = (-32010, -32700)
+# Een tv in stand-by geeft deze code soms terwijl hij wel aangaat.
+NU_NIET = -32002
 
 
 class TvFout(Exception):
     """De tv gaf een fout of een onbruikbaar antwoord."""
+
+    def __init__(self, tekst: str, code: int | None = None) -> None:
+        super().__init__(tekst)
+        self.code = code
 
 
 class TvOnbereikbaar(TvFout):
@@ -80,6 +87,18 @@ class SamsungTv:
         """Stel de achtergrondverlichting in (0-50)."""
         await self._opdracht({"backlight": waarde})
 
+    async def zet_aan(self) -> None:
+        """Zet de tv aan vanuit stand-by."""
+        try:
+            await self._vraag(
+                "powerControl",
+                {"AccessToken": self._sleutel, "power": "powerOn"},
+                AAN_TIMEOUT,
+            )
+        except TvFout as fout:
+            if fout.code != NU_NIET:
+                raise
+
     async def _opdracht(self, extra: dict[str, Any]) -> dict[str, Any]:
         return await self._vraag(
             "backlightControl", {"AccessToken": self._sleutel, **extra}, TIMEOUT
@@ -125,6 +144,6 @@ class SamsungTv:
             _LOGGER.debug("%s: HTTP %s, code %s, %s", methode, status, code, uitleg)
             if code in SLEUTEL_FOUTEN:
                 raise TvSleutelFout(f"Code {code}: {uitleg}")
-            raise TvFout(f"Code {code}: {uitleg}")
+            raise TvFout(f"Code {code}: {uitleg}", code)
         resultaat = antwoord.get("result")
         return resultaat if isinstance(resultaat, dict) else {}
