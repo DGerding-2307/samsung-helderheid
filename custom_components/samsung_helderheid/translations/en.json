@@ -1,0 +1,24 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Zet de tv aan en zet IP Remote aan in de netwerkinstellingen. Kies daarna op de tv Toestaan als die erom vraagt.",
+        "data": {"host": "IP-adres van de tv"}
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw koppelen",
+        "description": "Zet de tv aan, ga verder en kies op de tv Toestaan."
+      }
+    },
+    "error": {
+      "cannot_connect": "De tv is niet bereikbaar. Staat hij aan, en staat IP Remote aan?",
+      "geweigerd": "De tv gaf geen toestemming. Probeer het opnieuw en kies op de tv Toestaan.",
+      "unknown": "De tv gaf een onverwacht antwoord."
+    },
+    "abort": {
+      "already_configured": "Deze tv is al gekoppeld.",
+      "reauth_successful": "De tv is opnieuw gekoppeld."
+    }
+  },
+  "entity": {"number": {"helderheid": {"name": "Helderheid"}}}
+}
