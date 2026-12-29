@@ -27,6 +27,10 @@ async def tv(tmp_path, monkeypatch):
     staat = {"backlight": 34, "code": None, "negeer": False, "verzoeken": []}
 
     async def antwoord(request):
+        # De echte tv geeft een lege HTTP 400 zonder deze headers.
+        if any(request.headers.get(h) != "application/json"
+               for h in ("Accept", "Content-Type")):
+            return web.Response(status=400)
         b = await request.json()
         staat["verzoeken"].append(b)
         if staat["code"]:

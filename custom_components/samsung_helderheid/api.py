@@ -15,6 +15,8 @@ from .const import POORT
 
 _LOGGER = logging.getLogger(__name__)
 
+# Zonder beide headers geven sommige tv's een lege HTTP 400.
+HEADERS = {"Accept": "application/json", "Content-Type": "application/json"}
 TIMEOUT = 6
 # De tv geeft een niet-beantwoorde vraag op het scherm na ongeveer een minuut op.
 KOPPEL_TIMEOUT = 75
@@ -101,7 +103,8 @@ class SamsungTv:
                 self._slot,
                 self._sessie.post(
                     self._url,
-                    json=bericht,
+                    data=json.dumps(bericht),
+                    headers=HEADERS,
                     ssl=self._ssl,
                     timeout=aiohttp.ClientTimeout(total=timeout),
                 ) as reactie,
